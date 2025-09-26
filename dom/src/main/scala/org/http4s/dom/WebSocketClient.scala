@@ -138,10 +138,14 @@ object WebSocketClient {
             .map(_.merge)
 
         override def sendText(text: String): F[Unit] =
-          F.delay(ws.send(text))
+          F.delay(ws.send(text)).adaptError { case e: js.JavaScriptException =>
+            new WebSocketException(e.getMessage)
+          }
 
         override def sendBinary(bytes: ByteVector): F[Unit] =
-          F.delay(ws.send(bytes.toJSArrayBuffer))
+          F.delay(ws.send(bytes.toJSArrayBuffer)).adaptError { case e: js.JavaScriptException =>
+            new WebSocketException(e.getMessage)
+          }
 
         def send(wsf: WSDataFrame): F[Unit] = errorOr {
           wsf match {
